@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Set Counter</title>
+<!--
+  Built for the Kindle Paperwhite 2 "Experimental Browser" (old WebKit):
+  - plain ES5 JavaScript, no flexbox/grid, no animations (e-ink friendly)
+  - pure black on white, very large touch targets
+-->
+<style>
+  html, body { margin: 0; padding: 0; background: #fff; color: #000; }
+  body { font-family: Georgia, serif; text-align: center; }
+  .wrap { padding: 16px 20px; }
+  h1 { font-size: 28px; margin: 4px 0 12px; letter-spacing: 2px; }
+  table.row { width: 100%; border-collapse: collapse; }
+  table.row td { vertical-align: middle; text-align: center; }
+  .label { font-size: 22px; margin: 0 0 6px; }
+  .btn {
+    display: block; width: 100%; box-sizing: border-box;
+    border: 4px solid #000; background: #fff; color: #000;
+    font-family: Georgia, serif; font-weight: bold;
+    border-radius: 14px; padding: 0; margin: 0;
+  }
+  .btn:active { background: #000; color: #fff; }
+  .small { font-size: 56px; height: 110px; }
+  .reps { font-size: 96px; font-weight: bold; line-height: 110px; }
+  .done { font-size: 64px; height: 240px; margin: 20px 0; background: #000; color: #fff; }
+  .done:active { background: #fff; color: #000; }
+  .stat { font-size: 26px; }
+  .big { font-size: 110px; font-weight: bold; line-height: 1.05; }
+  .box { border: 3px solid #000; border-radius: 14px; padding: 10px 0 14px; }
+  .log { font-size: 24px; min-height: 64px; margin: 14px 0; line-height: 32px; word-wrap: break-word; }
+  .ctrl { font-size: 32px; height: 90px; }
+  .gap { width: 16px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>SET COUNTER</h1>
+
+  <p class="label">Reps per set</p>
+  <table class="row"><tr>
+    <td style="width:30%"><button class="btn small" onclick="changeReps(-1)">&minus;</button></td>
+    <td><div class="reps" id="reps">10</div></td>
+    <td style="width:30%"><button class="btn small" onclick="changeReps(1)">+</button></td>
+  </tr></table>
+
+  <button class="btn done" onclick="setDone()">SET DONE</button>
+
+  <table class="row"><tr>
+    <td style="width:48%"><div class="box"><div class="stat">SETS</div><div class="big" id="sets">0</div></div></td>
+    <td class="gap"></td>
+    <td style="width:48%"><div class="box"><div class="stat">TOTAL REPS</div><div class="big" id="total">0</div></div></td>
+  </tr></table>
+
+  <div class="log" id="log">No sets yet</div>
+
+  <table class="row"><tr>
+    <td style="width:48%"><button class="btn ctrl" onclick="undo()">UNDO LAST</button></td>
+    <td class="gap"></td>
+    <td style="width:48%"><button class="btn ctrl" onclick="resetAll()">NEW WORKOUT</button></td>
+  </tr></table>
+</div>
+
+<script>
+var KEY = 'kindleSetCounter';
+var state = { reps: 10, sets: [] };
+
+function load() {
+  try {
+    var raw = window.localStorage && localStorage.getItem(KEY);
+    if (raw) {
+      var s = JSON.parse(raw);
+      if (s && typeof s.reps === 'number' && s.sets && s.sets.length !== undefined) state = s;
+    }
+  } catch (e) {}
+}
+
+function save() {
+  try { if (window.localStorage) localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+}
+
+function render() {
+  var total = 0, i;
+  for (i = 0; i < state.sets.length; i++) total += state.sets[i];
+  document.getElementById('reps').innerHTML = state.reps;
+  document.getElementById('sets').innerHTML = state.sets.length;
+  document.getElementById('total').innerHTML = total;
+  var log = document.getElementById('log');
+  if (!state.sets.length) {
+    log.innerHTML = 'No sets yet';
+  } else {
+    var parts = [];
+    for (i = 0; i < state.sets.length; i++) parts.push('#' + (i + 1) + ': ' + state.sets[i]);
+    log.innerHTML = parts.join(' &nbsp;&middot;&nbsp; ');
+  }
+}
+
+function changeReps(d) {
+  state.reps = Math.max(1, Math.min(200, state.reps + d));
+  save(); render();
+}
+
+function setDone() {
+  state.sets.push(state.reps);
+  save(); render();
+}
+
+function undo() {
+  if (state.sets.length) state.sets.pop();
+  save(); render();
+}
+
+function resetAll() {
+  if (!state.sets.length || confirm('Start a new workout? This clears the current sets.')) {
+    state.sets = [];
+    save(); render();
+  }
+}
+
+load();
+render();
+</script>
+</body>
+</html>
